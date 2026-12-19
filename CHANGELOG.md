@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Explain the research example and local browser setup in the README.
+
 - Refreshed the new Agent screen with larger character illustrations and a shorter prompt closer to the composer. Thanks @thoriqakbar0.
 - Refresh dark Lavender with graphite surfaces, violet controls, and inset highlights. New preferences default to Lavender and system typography. Thanks @thoriqakbar0.
 

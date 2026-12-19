@@ -2,11 +2,13 @@
 
 <img src="src/renderer/icon.png" width="96" height="96" alt="Ernie ribbon e logo" />
 
-A desktop app for working with [Prime Agent](https://github.com/PrimeIntellect-ai/prime-agent), built with [Zenbu.js](https://github.com/zenbu-labs/zenbu.js).
+My mom teaches and is doing a PhD. I’ve been thinking about what sort of application I’d give her if she wanted to use an agent to prepare a lesson from a few papers. In particular I’m interested in where she’d be when she wanted to check a reference.
 
-Give your agents a name and a face, choose a working folder, and start a conversation. Ernie explores how an agent can help choose and adapt the interface around your work.
+Suppose she’s editing an activity the agent has suggested for her class. She has the paragraph in front of her. The agent has obligingly supplied a citation. All she has to do is go off and find the paper, find the passage in the paper, and find her way back to the paragraph she was editing.
 
-**Ernie is alpha software.** Expect bugs and changes as the app develops.
+It seems a bit silly for her to have to do this. Of the two parties to the conversation the agent is the one that knows where both paragraphs are. Could it put them next to one another?
+
+I’m trying this out in Ernie, a desktop app I’m building on [Prime Agent](https://github.com/PrimeIntellect-ai/prime-agent) and [Zenbu.js](https://github.com/zenbu-labs/zenbu.js). **It’s still in alpha.** For an idea of how much of this I’ve got working, have a look at Theo below.
 
 [Explore Ernie](https://ernie.ta-0.com/) · [Read the introduction](https://ta-0.com/blog/introducing-ernie)
 
@@ -16,7 +18,7 @@ Give your agents a name and a face, choose a working folder, and start a convers
 
 ### Make your agent yours
 
-Choose a name and character for the agent you work with.
+Choose a folder to work in and give your agent a name and a face.
 
 ![Agent customization in Ernie](website/public/screenshots/ernie-customize.png)
 
@@ -26,20 +28,23 @@ See the agent’s runs and subagents alongside the conversation. Here, Theo is r
 
 ![Research session showing subagents and their requests](website/public/screenshots/ernie-research.png)
 
-Ernie uses the Prime Agent daemon for agent execution. Adapting the interface through Zenbu plugins is an ongoing experiment; the website’s interactive demos show a few possible arrangements.
+In my own case the pair of things I’d like to have in view changes even in the course of implementing a single feature. I start off wanting the plan next to the code. As soon as I break something I’d much rather have the failing test alongside the offending change.
+
+At present I’ve done the arranging in the demos on the website. I’d like to find out how much of it the agent can do for me as it goes along. That’s what I’m experimenting with in the Zenbu plugins. The Prime Agent daemon already does the work you see in the screenshot.
 
 ## Development context
 
-Read the guide that matches the change:
+I often find myself including three or four files with a bug report for the benefit of a coding agent. If you’ve ever done this you’ll have some idea how much of the debugging consists of establishing just which three files to send.
 
-- [Architecture](docs/architecture.md): state ownership, component boundaries, and scenario integration
-- [Data structures](docs/data-structures.md): contract relationships, identifiers, synchronization, and state lifetime
-- [UI](docs/ui.md): visual direction, interaction requirements, and adverse states
-- [Workflow](docs/workflow.md): browser iteration and isolated scenarios
-- [Verification](docs/verification.md): test boundaries and unresolved findings
-- [Code map](lat.md/lat.md): concepts linked to implementation
+For Ernie I keep a [map of the code](lat.md/lat.md) for just this purpose.
 
-The guides distinguish current implementation from accepted product direction and verification requirements.
+| What I’m trying to find out | Where I’d look |
+| --- | --- |
+| Who owns this bit of state? | [Architecture](docs/architecture.md) |
+| How long does an ID live? | [Data structures](docs/data-structures.md) |
+| What should I see when it fails? | [UI](docs/ui.md) |
+| Can I try that case on its own? | [Workflow](docs/workflow.md) |
+| What have we actually checked? | [Verification](docs/verification.md) |
 
 ## Development
 
@@ -55,11 +60,13 @@ nub install
 nub run dev
 ```
 
-This starts one windowless Electron main process because Zenbu 0.6.0 requires Electron to host its service graph. It does not create an Electron renderer window. A stable loopback gateway opens the production Ernie renderer in the normal browser at `http://127.0.0.1:4310`.
+There’s a mildly confusing consequence of my wanting to work on a desktop app in a web browser. If you run the above and go looking for Ernie in the Dock you’re liable to conclude that it hasn’t started. If you go looking for Electron in Activity Monitor you’re liable to conclude that it has.
 
-The browser uses the real Zenbu RPC, events, database replica, service hot reload, and shared Prime Agent daemon. Renderer edits use Vite HMR without restarting the service host.
+The window you want is in your usual browser at `http://127.0.0.1:4310`. I’m running the production renderer there. I need a copy of Electron to keep the services in Zenbu 0.6.0 company, but I don’t need a window from it.
 
-Development state is isolated under `.zenbu/dev/browser/`:
+I’ve gone to this trouble so I can make a one-line change to the renderer and have Vite put it in front of me without restarting the host. I still have the real Zenbu RPC calls, events, database replica, service hot reload and Prime Agent daemon to try it out on.
+
+Here’s where to look for the browser profile.
 
 ```text
 .zenbu/dev/browser/
@@ -69,35 +76,36 @@ Development state is isolated under `.zenbu/dev/browser/`:
 └── runtime.json
 ```
 
-Ernie connects to your existing Prime Agent daemon on startup. If it is absent, Ernie starts your installed Prime Agent executable. Installation and upgrades remain your responsibility. Quitting Ernie leaves the daemon running. See [daemon ownership](docs/architecture.md#prime-agent-version-boundary).
+A detail worth bearing in mind if, like me, you’re apt to have more than one checkout on the go is that two copies of Ernie can be on speaking terms with the very same Prime Agent.
 
-Use a separate profile and port for concurrent worktrees or agents:
+I install and update Prime Agent myself. If I haven’t started the daemon Ernie will start it for me. That doesn’t make it Ernie’s to dispose of when I quit. See [daemon ownership](docs/architecture.md#prime-agent-version-boundary).
+
+#### Two checkouts open at once
 
 ```sh
 ERNIE_DEV_PROFILE=review-42 ERNIE_DEV_PORT=4410 nub run dev
 ```
 
-To read sessions from another Prime Agent supervisor, provide its absolute socket path explicitly:
+#### Sessions from another supervisor
 
 ```sh
 ERNIE_PRIME_AGENT_SOCKET=/absolute/path/to/prime-agent.sock nub run dev
 ```
 
-The socket remains externally owned, including when Ernie starts its daemon. Ernie checks compatibility before loading sessions and never replaces an incompatible daemon.
-
-If a GUI launch cannot find your installation, select its executable explicitly:
+#### Prime Agent works in Terminal but the desktop app can’t find it
 
 ```sh
 ERNIE_PRIME_AGENT_EXECUTABLE=/absolute/path/to/prime-agent nub run dev
 ```
 
-Ernie searches absolute `PATH` entries and common user/system bin directories, excluding project `node_modules`. It never runs a package installer. **Not installed**, **Starting**, **Incompatible**, and failure states appear in the sidebar and footer. Use **Retry connection** after fixing your installation or endpoint. Startup waits at most 30 seconds after launch; ordinary reconnects stop after three attempts.
-
-Set `ERNIE_PRIME_AGENT_START_DAEMON=0` for a connect-only endpoint. Disposable restart fixtures use this setting to prevent launching a user installation.
-
-For disposable checks, set upstream `PRIME_AGENT_CODING_AGENT_DIR` to a fresh temporary directory and choose a socket inside that directory. Do not point fixtures at your normal agent directory.
-
-A profile has one owner. A second owner fails instead of deleting or sharing live state. Runtime metadata is local, mode `0600`, ignored by Git, and never prints the Zenbu authentication token.
+| Setting or symptom | What to expect |
+| --- | --- |
+| Profile in use | One owner per profile. A second owner stops without touching live state. Runtime metadata stays local, mode `0600`, outside Git. The Zenbu token never appears in output. |
+| Socket | Use an absolute path. The supervisor retains ownership. Ernie checks compatibility before reading sessions and leaves incompatible daemons alone. |
+| Executable | Absolute `PATH` entries and usual user and system bin directories. No project `node_modules` or automatic installs. |
+| **Starting** in the sidebar or footer | Up to 30 seconds on launch. Three attempts on an ordinary reconnect. |
+| **Not installed**, **Incompatible** or a failure | Fix the installation or endpoint and choose **Retry connection**. |
+| Disposable restart test | Set `ERNIE_PRIME_AGENT_START_DAEMON=0` for connect-only mode. Give `PRIME_AGENT_CODING_AGENT_DIR` a fresh temporary directory with the socket inside it. Keep fixtures away from your usual agent directory. |
 
 ### Split development modes
 
@@ -112,11 +120,11 @@ nub run dev:web
 nub run dev:desktop
 ```
 
-`dev:web` never starts a mock or silently creates a backend. It fails when the selected profile has no live `dev:server`.
+If I try `dev:web` without a live `dev:server` for that profile it fails. I’d rather know I’d forgotten to start the server than spend the afternoon trying out a mock.
 
 ## Verification ladder
 
-Use the cheapest proof that crosses the boundary changed by the work:
+Here’s roughly the order in which I try things. There’s little point in my opening a desktop window to see if I’ve got a type wrong. On the other hand I’m going to want one eventually if the thing I’ve been working on is opening windows.
 
 ```sh
 # Type generation, typecheck, boundaries, integration tests, and staged source build
@@ -142,34 +150,36 @@ nub run test:integration:browser:open
 nub run test:e2e:open
 ```
 
-The browser integration and desktop smoke commands use temporary database, agent, socket, and Electron profile directories, then remove them on exit.
+The browser integration and desktop smoke tests have a database, agent directory, socket and Electron profile apiece. The temporary directories go away when the tests exit.
 
 ### Unused code
 
-Run `nub run lint:unused` to check unused files, exports, and dependencies with Knip. `knip.json` declares Zenbu service discovery, injected views, Nub scripts, and browser entrypoints. Cypress and cloud tools have separate package scopes.
-
-Knip exceptions cover Zenbu's Electron builder, cloud CLI tools installed for shell scripts, and system binaries. Prime Agent companion packages resolve transitively through pinned overrides.
+| Command | What’s covered |
+| --- | --- |
+| `nub run lint:unused` | Knip checks files, exports and dependencies. |
+| `knip.json` | Zenbu service discovery, injected views, Nub scripts and browser entry points |
+| Package scopes | Separate scopes for Cypress and the cloud tools |
+| Exceptions | Zenbu’s Electron builder, cloud tools called from shell scripts and system binaries |
+| Overrides | Prime Agent companion packages resolve transitively at pinned versions. |
 
 ### Structural conventions
-
-Validate the Konsistent configuration schema separately from auditing the codebase:
 
 ```sh
 nub run konsistent validate
 nub run konsistent
 ```
 
-The audit reports structural outliers and may exit non-zero until those findings are reviewed. It is intentionally not part of `nub run check`.
+The first command will tell me whether I’ve got the schema right. I’ve deliberately left the audit out of `nub run check`. I can get a nonzero exit from it simply on account of having some outliers left to look into.
 
 ## Reference snapshots
 
-Thin T3 Code and Effect snapshots live under the ignored `repos/` directory. Refresh both pinned snapshots with:
+I keep referring to bits of T3 Code and Effect. It would be a bit much to ask you to check out both projects in their entirety in order to see what I’m referring to. This gets you the bits I use in the ignored `repos/` directory.
 
 ```sh
 nub run repos:sync
 ```
 
-`repos.lock.json` pins each remote commit and sparse path set. The sync uses shallow, filtered checkouts and removes Git metadata from the result. To use an existing local checkout as a faster source, create the ignored `repos.local.json` file:
+I can save myself even that download if I happen to have the checkout handy. Here’s an example of `repos.local.json`, which I also leave out of Git.
 
 ```json
 {
@@ -179,11 +189,11 @@ nub run repos:sync
 }
 ```
 
-The committed lock never contains machine-specific paths, so another machine can reproduce the snapshots from their pinned remotes.
+The file I do check in is `repos.lock.json`. It’s got the remotes, commits and sparse paths in it. That way you can get the same snapshots without having to arrange your home directory to my liking. The sync uses shallow filtered checkouts and strips the Git metadata.
 
 ## Preview and production
 
-Prepare an explicit candidate, review and commit it, then build or publish through the [release workflow](docs/releasing.md):
+[Release workflow](docs/releasing.md)
 
 ```sh
 nub run release:prepare 0.2.1
@@ -193,7 +203,10 @@ nub run release:build
 nub run release:preview
 ```
 
-Use `release:prod` for a production release. Both publication commands use ad-hoc signing without Developer ID or notarization. `release:build:signed` is available separately when official Apple credentials are configured. Both release types use the dedicated `release` source branch.
+| Command | Signing |
+| --- | --- |
+| `release:preview`, `release:prod` | Preview and production both publish from the `release` source branch. Ad-hoc signing only, without Developer ID or notarization. |
+| `release:build:signed` | Separate build with Apple credentials configured |
 
 ## License
 

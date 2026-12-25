@@ -40,4 +40,4 @@
     </section>
     <BlogArticle />
   </main>
-<footer class="site-footer page-width"><div><Brand small /><p>A desktop interface for Prime Agent.</p></div><div class="footer-links"><a href={essayUrl} target="_blank" rel="noreferrer">The thinking</a><a href="https://github.com/thoriqakbar0/ernie" target="_blank" rel="noreferrer">GitHub ↗</a></div></footer>
+<footer class="site-footer page-width"><div><Brand small /><p>A desktop interface for Prime Agent.</p><p>Made by <a href="https://ta-0.com/">Thoriq Akbar</a></p></div><div class="footer-links"><a href={essayUrl} target="_blank" rel="noreferrer">The thinking</a><a href="https://github.com/thoriqakbar0/ernie" target="_blank" rel="noreferrer">GitHub ↗</a></div></footer>

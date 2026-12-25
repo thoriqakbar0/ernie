@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Credit Thoriq Akbar in the website footer, with a link to ta-0.com. Thanks @thoriqakbar0.
 - Explain the research example and local browser setup in the README.
 
 - Refreshed the new Agent screen with larger character illustrations and a shorter prompt closer to the composer. Thanks @thoriqakbar0.

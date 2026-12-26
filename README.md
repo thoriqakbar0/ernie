@@ -28,7 +28,7 @@ Prime Agent runs commands and edits files with your permissions, and Ernie doesn
 2. Download `Ernie-0.2.1-arm64-mac.zip` from the [0.2.1 release](https://github.com/thoriqakbar0/ernie/releases/tag/v0.2.1). Unzip it and move Ernie to your Applications folder.
 3. Open Ernie. macOS will stop it, because I haven’t signed it with an Apple Developer ID or had Apple notarize it. If you’re happy to trust this download, go to **System Settings > Privacy & Security** and click **Open Anyway**. Apple explains [what that does](https://support.apple.com/en-us/102445#openanyway). It makes an exception for Ernie, so leave the rest of your security settings alone.
 4. Wait for the window. The first time, Ernie downloads its dependencies before it shows you a window, so it can look as if nothing has happened. If the download fails, a window called **Ernie app history** opens. Check your connection and click **Try opening again**.
-5. Look for **Connected** in the bottom right corner. Ernie starts Prime Agent if it isn’t already running. If you see anything else, look it up under [connection problems](#connection-problems).
+5. Look for **Connected** in the bottom right corner. Ernie starts Prime Agent in the background if it needs to, so you don’t have to leave it open in Terminal. If you see another status along the bottom, look it up under [connection problems](#connection-problems).
 6. Choose a folder and a model under the message box. Then send something harmless:
 
    ```text
@@ -115,7 +115,7 @@ It uses your everyday Prime Agent setup, so the sessions you see are your real o
 
 If, like me, you’re apt to have more than one checkout on the go, bear in mind that two copies of Ernie can be talking to the same Prime Agent.
 
-I install and update Prime Agent myself. If I haven’t started the daemon, Ernie will start it for me. It keeps running when I quit Ernie. See [daemon ownership](docs/architecture.md#prime-agent-version-boundary).
+I install and update Prime Agent myself. Ernie looks for a daemon on Prime Agent’s original default socket, `prime-agent-<uid>/daemon.sock` in the temporary directory. If there isn’t one, Ernie starts it for me, and it keeps running when I quit Ernie. Prime Agent 0.10 uses a different socket by default, so you may end up with a second daemon alongside the one Terminal is using. See [daemon ownership](docs/architecture.md#prime-agent-version-boundary).
 
 #### Two checkouts open at once
 
@@ -148,13 +148,13 @@ ERNIE_PRIME_AGENT_EXECUTABLE=/absolute/path/to/prime-agent nub run dev
 
 #### Connection problems
 
-The status is in the bottom right corner of the window. It means the same in the installed app.
+Look along the bottom of the window. **Connected** is on the right. The statuses below appear on the left, and mean the same in the installed app.
 
 | Status | What to do |
 | --- | --- |
 | **Connecting** | Wait. Ernie tries three times. |
 | **Starting** | Wait. Prime Agent can take up to 30 seconds. |
-| **Not installed** | Install Prime Agent, or set the executable path as above. Then choose **Retry connection**. |
+| **Not installed** | Install Prime Agent with [its own installer](https://github.com/PrimeIntellect-ai/prime-agent#install), which puts it where Ernie looks. Then choose **Retry connection**. In a checkout, you can set the executable path as above instead. |
 | **Incompatible** | Update Prime Agent to 0.9.3 or newer, then choose **Retry connection**. |
 | **Disconnected**, **Unavailable** or **Failed** | Run `prime-agent --version` in Terminal to check that Prime Agent works, then choose **Retry connection**. |
 

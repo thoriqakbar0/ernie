@@ -8,11 +8,40 @@ Suppose she’s editing an activity the agent has suggested for her class. She h
 
 It seems a bit silly for her to have to do this. Of the two parties to the conversation the agent is the one that knows where both paragraphs are. Could it put them next to one another?
 
-I’m trying this out in Ernie, a desktop app I’m building on [Prime Agent](https://github.com/PrimeIntellect-ai/prime-agent) and [Zenbu.js](https://github.com/zenbu-labs/zenbu.js). **It’s still in alpha.** For an idea of how much of this I’ve got working, have a look at Theo below.
+I’m trying this out in Ernie, a desktop app I’m building on [Prime Agent](https://github.com/PrimeIntellect-ai/prime-agent) and [Zenbu.js](https://github.com/zenbu-labs/zenbu.js). **It’s still in alpha.** The app can’t yet put the passage next to her paragraph. The website has demos of a few arrangements, which I set up by hand. What you can do in the app today is give an agent a folder, talk to it and watch it work. That’s what Theo is doing below.
 
-[Explore Ernie](https://ernie.ta-0.com/) · [Read the introduction](https://ta-0.com/blog/introducing-ernie)
+[Install on a Mac](#install-on-a-mac) · [Try the demos](https://ernie.ta-0.com/) · [Read the introduction](https://ta-0.com/blog/introducing-ernie)
 
 ![Ernie home screen with agents in the sidebar and a message composer](website/public/screenshots/ernie-home.png)
+
+## Install on a Mac
+
+You’ll need:
+
+- A Mac with Apple Silicon and macOS 12 or later. There’s no Intel build.
+- An internet connection the first time you open Ernie.
+- [Prime Agent](https://github.com/PrimeIntellect-ai/prime-agent#install) 0.9.3 or newer. Ernie doesn’t install it for you.
+
+Prime Agent runs commands and edits files with your permissions, and Ernie doesn’t put it in a sandbox. For a first try, pick a folder you have a copy of.
+
+1. Install Prime Agent, then run `prime-agent` in Terminal. Type `/login` and choose a model provider.
+2. Download `Ernie-0.2.1-arm64-mac.zip` from the [0.2.1 release](https://github.com/thoriqakbar0/ernie/releases/tag/v0.2.1). Unzip it and move Ernie to your Applications folder.
+3. Open Ernie. macOS will stop it, because I haven’t signed it with an Apple Developer ID or had Apple notarize it. If you’re happy to trust this download, go to **System Settings > Privacy & Security** and click **Open Anyway**. Apple explains [what that does](https://support.apple.com/en-us/102445#openanyway). It makes an exception for Ernie, so leave the rest of your security settings alone.
+4. Wait for the window. The first time, Ernie downloads its dependencies before it shows you a window, so it can look as if nothing has happened. If the download fails, a window called **Ernie app history** opens. Check your connection and click **Try opening again**.
+5. Look for **Connected** in the bottom right corner. Ernie starts Prime Agent if it isn’t already running. If you see anything else, look it up under [connection problems](#connection-problems).
+6. Choose a folder and a model under the message box. Then send something harmless:
+
+   ```text
+   What’s in this folder? Don’t change anything.
+   ```
+
+Your agent appears in the sidebar and answers in the conversation.
+
+### What to expect from an alpha
+
+- Ernie won’t tell you about new versions. Automatic updates are off, so check the [releases](https://github.com/thoriqakbar0/ernie/releases).
+- The code on `main` is ahead of 0.2.1. The [changelog](CHANGELOG.md) lists what hasn’t been released.
+- I keep a list of [known limits and unfinished checks](docs/verification.md#known-limits).
 
 ## Inside the app
 
@@ -28,15 +57,15 @@ See the agent’s runs and subagents alongside the conversation. Here, Theo is r
 
 ![Research session showing subagents and their requests](website/public/screenshots/ernie-research.png)
 
-In my own case the pair of things I’d like to have in view changes even in the course of implementing a single feature. I start off wanting the plan next to the code. As soon as I break something I’d much rather have the failing test alongside the offending change.
+In my own case the pair of things I’d like to have in view changes even in the course of implementing a single feature. I start off wanting the plan next to the code. As soon as I break something, I’d much rather have the failing test alongside the offending change.
 
-At present I’ve done the arranging in the demos on the website. I’d like to find out how much of it the agent can do for me as it goes along. That’s what I’m experimenting with in the Zenbu plugins. The Prime Agent daemon already does the work you see in the screenshot.
+I’d like to find out how much of the arranging the agent can do for me as it goes along. That’s what I’m experimenting with in the Zenbu plugins. The work in Theo’s screenshot is real. Prime Agent’s daemon, the background process that runs the agents, did it.
 
-## Development context
+## Find your way around the code
 
-I often find myself including three or four files with a bug report for the benefit of a coding agent. If you’ve ever done this you’ll have some idea how much of the debugging consists of establishing just which three files to send.
+I often find myself including three or four files with a bug report for the benefit of a coding agent. If you’ve ever done this, you’ll know how much of the debugging goes into working out which three files to send.
 
-For Ernie I keep a [map of the code](lat.md/lat.md) for just this purpose.
+For Ernie I keep a [map of the code](lat.md/lat.md) for this purpose.
 
 | What I’m trying to find out | Where I’d look |
 | --- | --- |
@@ -48,9 +77,17 @@ For Ernie I keep a [map of the code](lat.md/lat.md) for just this purpose.
 
 ## Development
 
-Install dependencies with Nub:
+You’ll need Git, [Nub](https://nubjs.com) and [Prime Agent](https://github.com/PrimeIntellect-ai/prime-agent#install) 0.9.3 or newer. The repo’s cloud setup uses Nub 0.7.5 on Node 24. If you have npm, this installs that version of Nub:
 
 ```sh
+npm install --global @nubjs/nub@0.7.5
+```
+
+Then get the code and its dependencies:
+
+```sh
+git clone https://github.com/thoriqakbar0/ernie.git
+cd ernie
 nub install
 ```
 
@@ -60,13 +97,13 @@ nub install
 nub run dev
 ```
 
-There’s a mildly confusing consequence of my wanting to work on a desktop app in a web browser. If you run the above and go looking for Ernie in the Dock you’re liable to conclude that it hasn’t started. If you go looking for Electron in Activity Monitor you’re liable to conclude that it has.
+Ernie opens in your usual browser at `http://127.0.0.1:4310/?browser=1`. Press Control-C in Terminal to stop it.
 
-The window you want is in your usual browser at `http://127.0.0.1:4310`. I’m running the production renderer there. I need a copy of Electron to keep the services in Zenbu 0.6.0 company, but I don’t need a window from it.
+There’s a mildly confusing consequence of my wanting to work on a desktop app in a web browser. If you go looking for Ernie in the Dock, you’re liable to conclude that it hasn’t started. If you go looking for Electron in Activity Monitor, you’re liable to conclude that it has. Zenbu 0.6.0 needs a copy of Electron to run its services, but I don’t need a window from it.
 
-I’ve gone to this trouble so I can make a one-line change to the renderer and have Vite put it in front of me without restarting the host. I still have the real Zenbu RPC calls, events, database replica, service hot reload and Prime Agent daemon to try it out on.
+I’ve gone to this trouble so I can make a one-line change to the interface and have Vite put it in front of me without restarting everything else. It’s the same interface the desktop app uses. Behind it are the real Zenbu RPC calls, events, database replica, service hot reload and Prime Agent daemon.
 
-Here’s where to look for the browser profile.
+It uses your everyday Prime Agent setup, so the sessions you see are your real ones. Ernie keeps its own development data in a browser profile inside the checkout:
 
 ```text
 .zenbu/dev/browser/
@@ -76,17 +113,19 @@ Here’s where to look for the browser profile.
 └── runtime.json
 ```
 
-A detail worth bearing in mind if, like me, you’re apt to have more than one checkout on the go is that two copies of Ernie can be on speaking terms with the very same Prime Agent.
+If, like me, you’re apt to have more than one checkout on the go, bear in mind that two copies of Ernie can be talking to the same Prime Agent.
 
-I install and update Prime Agent myself. If I haven’t started the daemon Ernie will start it for me. That doesn’t make it Ernie’s to dispose of when I quit. See [daemon ownership](docs/architecture.md#prime-agent-version-boundary).
+I install and update Prime Agent myself. If I haven’t started the daemon, Ernie will start it for me. It keeps running when I quit Ernie. See [daemon ownership](docs/architecture.md#prime-agent-version-boundary).
 
 #### Two checkouts open at once
+
+Give the second one its own port and profile:
 
 ```sh
 ERNIE_DEV_PROFILE=review-42 ERNIE_DEV_PORT=4410 nub run dev
 ```
 
-#### Sessions from another supervisor
+#### Connect to a different Prime Agent daemon
 
 ```sh
 ERNIE_PRIME_AGENT_SOCKET=/absolute/path/to/prime-agent.sock nub run dev
@@ -94,18 +133,30 @@ ERNIE_PRIME_AGENT_SOCKET=/absolute/path/to/prime-agent.sock nub run dev
 
 #### Prime Agent works in Terminal but the desktop app can’t find it
 
+Point Ernie at the program. `command -v prime-agent` prints its path.
+
 ```sh
 ERNIE_PRIME_AGENT_EXECUTABLE=/absolute/path/to/prime-agent nub run dev
 ```
 
-| Setting or symptom | What to expect |
+| Setting | What to expect |
 | --- | --- |
-| Profile in use | One owner per profile. A second owner stops without touching live state. Runtime metadata stays local, mode `0600`, outside Git. The Zenbu token never appears in output. |
-| Socket | Use an absolute path. The supervisor retains ownership. Ernie checks compatibility before reading sessions and leaves incompatible daemons alone. |
-| Executable | Absolute `PATH` entries and usual user and system bin directories. No project `node_modules` or automatic installs. |
-| **Starting** in the sidebar or footer | Up to 30 seconds on launch. Three attempts on an ordinary reconnect. |
-| **Not installed**, **Incompatible** or a failure | Fix the installation or endpoint and choose **Retry connection**. |
-| Disposable restart test | Set `ERNIE_PRIME_AGENT_START_DAEMON=0` for connect-only mode. Give `PRIME_AGENT_CODING_AGENT_DIR` a fresh temporary directory with the socket inside it. Keep fixtures away from your usual agent directory. |
+| Profile | One running copy of Ernie per profile. A second one stops without touching the first one’s data. The profile’s `owner.json` and `runtime.json` are readable only by you and stay out of Git. Ernie hides the Zenbu token in its output. |
+| Socket | Use an absolute path. Ernie checks that the daemon is compatible before it reads any sessions, and never stops a daemon it can’t use. |
+| Executable | Use an absolute path. Without this setting, Ernie looks in `PATH` and the usual user and system bin directories. It skips `node_modules` and never installs Prime Agent. |
+| Disposable restart test | Set `ERNIE_PRIME_AGENT_START_DAEMON=0` so Ernie connects but never starts a daemon. Start your own with `PRIME_AGENT_CODING_AGENT_DIR` set to a fresh temporary directory, and put its socket in there too. Keep test data away from your usual agent directory. |
+
+#### Connection problems
+
+The status is in the bottom right corner of the window. It means the same in the installed app.
+
+| Status | What to do |
+| --- | --- |
+| **Connecting** | Wait. Ernie tries three times. |
+| **Starting** | Wait. Prime Agent can take up to 30 seconds. |
+| **Not installed** | Install Prime Agent, or set the executable path as above. Then choose **Retry connection**. |
+| **Incompatible** | Update Prime Agent to 0.9.3 or newer, then choose **Retry connection**. |
+| **Disconnected**, **Unavailable** or **Failed** | Run `prime-agent --version` in Terminal to check that Prime Agent works, then choose **Retry connection**. |
 
 ### Split development modes
 
@@ -120,21 +171,30 @@ nub run dev:web
 nub run dev:desktop
 ```
 
-If I try `dev:web` without a live `dev:server` for that profile it fails. I’d rather know I’d forgotten to start the server than spend the afternoon trying out a mock.
+`dev:web` needs `dev:server` running in another terminal with the same profile. Without it, the command fails. I’d rather know I’d forgotten to start the server than spend the afternoon trying out a mock.
 
 ## Verification ladder
 
-Here’s roughly the order in which I try things. There’s little point in my opening a desktop window to see if I’ve got a type wrong. On the other hand I’m going to want one eventually if the thing I’ve been working on is opening windows.
+Here’s roughly the order in which I try things. There’s little point in opening a desktop window to see if I’ve got a type wrong. On the other hand, I’m going to want one eventually if the thing I’ve been working on is opening windows.
+
+The browser tests need Google Chrome. They also need Cypress, which has its own `package.json`, so install it once:
 
 ```sh
-# Type generation, typecheck, boundaries, integration tests, and staged source build
-nub run check
+(cd cypress && nub install)
+```
+
+```sh
+# Quick check: generated types, then the typecheck
+nub run dev:check
 
 # Daemon boundary integration tests
 nub run test:integration
 
 # Real browser, Zenbu RPC, Prime Agent session creation, and Vite HMR
 nub run test:integration:browser
+
+# Everything above, plus lint, package boundaries, the code map and a staged source build
+nub run check
 
 # Real Electron renderer startup without Cypress
 nub run test:desktop-smoke
@@ -150,7 +210,9 @@ nub run test:integration:browser:open
 nub run test:e2e:open
 ```
 
-The browser integration and desktop smoke tests have a database, agent directory, socket and Electron profile apiece. The temporary directories go away when the tests exit.
+The browser, desktop smoke and end-to-end tests each get their own database, agent directory, socket and Electron profile. They don’t touch your real sessions, and the temporary directories go away when the tests exit.
+
+`nub install` also sets up a commit hook. It runs type generation, the typecheck, the StyleX lint, the integration tests and `nub run lint:debt`. That last one needs [debtmap](https://github.com/iepathos/debtmap) on your `PATH`.
 
 ### Unused code
 
@@ -169,17 +231,17 @@ nub run konsistent validate
 nub run konsistent
 ```
 
-The first command will tell me whether I’ve got the schema right. I’ve deliberately left the audit out of `nub run check`. I can get a nonzero exit from it simply on account of having some outliers left to look into.
+The first command checks the rules file. The second checks the code against it. I’ve deliberately left the second out of `nub run check`, because it exits with an error as long as I have outliers left to look into.
 
 ## Reference snapshots
 
-I keep referring to bits of T3 Code and Effect. It would be a bit much to ask you to check out both projects in their entirety in order to see what I’m referring to. This gets you the bits I use in the ignored `repos/` directory.
+I keep referring to bits of T3 Code and Effect. It would be a bit much to ask you to check out both projects just to see what I’m referring to. This puts the bits I use in `repos/`, which Git ignores.
 
 ```sh
 nub run repos:sync
 ```
 
-I can save myself even that download if I happen to have the checkout handy. Here’s an example of `repos.local.json`, which I also leave out of Git.
+If you already have one of them checked out, you can save yourself the download. Put its path in `repos.local.json`, which Git also ignores. Your checkout has to contain the commit in `repos.lock.json`.
 
 ```json
 {
@@ -189,24 +251,27 @@ I can save myself even that download if I happen to have the checkout handy. Her
 }
 ```
 
-The file I do check in is `repos.lock.json`. It’s got the remotes, commits and sparse paths in it. That way you can get the same snapshots without having to arrange your home directory to my liking. The sync uses shallow filtered checkouts and strips the Git metadata.
+I do check in `repos.lock.json`. It lists the remotes, commits and paths, so you get the same snapshots without having to arrange your home directory to my liking. The sync downloads only those paths and leaves out the Git history.
 
-## Preview and production
+## Build and release
 
-[Release workflow](docs/releasing.md)
+You can build the app on an Apple Silicon Mac without publishing anything:
 
 ```sh
-nub run release:prepare 0.2.1
 nub run release:check
-# After review, verification, release notes, and commit:
 nub run release:build
-nub run release:preview
 ```
 
-| Command | Signing |
+The archive ends up in `dist/`. Like the published one, it’s signed ad hoc, without a Developer ID or notarization.
+
+The next two commands are for me. **Both publish without asking first.** They run a few checks, push the source to the `release` branch, push the current branch and a version tag, and create a GitHub release.
+
+| Command | What it publishes |
 | --- | --- |
-| `release:preview`, `release:prod` | Preview and production both publish from the `release` source branch. Ad-hoc signing only, without Developer ID or notarization. |
-| `release:build:signed` | Separate build with Apple credentials configured |
+| `nub run release:preview` | A prerelease |
+| `nub run release:prod` | The latest release |
+
+Each version can be published once, so a new release starts with `nub run release:prepare` and a new version number. `nub run release:build:signed` makes a signed and notarized build if you’ve set up Apple credentials. The [release workflow](docs/releasing.md) has the full steps and checks.
 
 ## License
 
